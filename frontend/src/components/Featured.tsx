@@ -35,6 +35,7 @@ const videos = [
     note: "Structured shoulder, soft hand",
     wrap: "lg:col-span-5 lg:col-start-1",
     ar: "aspect-[3/4]",
+    ratio: "3 / 4",
     mt: "",
     sp: 22,
   },
@@ -44,6 +45,7 @@ const videos = [
     note: "Wool, linen and silk blends",
     wrap: "lg:col-span-4 lg:col-start-8",
     ar: "aspect-[4/5]",
+    ratio: "4 / 5",
     mt: "lg:mt-16",
     sp: 36,
   },
@@ -53,6 +55,7 @@ const videos = [
     note: "Finished by hand, seam by seam",
     wrap: "lg:col-span-4 lg:col-start-2",
     ar: "aspect-[4/5]",
+    ratio: "4 / 5",
     mt: "lg:mt-4",
     sp: 28,
   },
@@ -62,6 +65,7 @@ const videos = [
     note: "Drape that holds the room",
     wrap: "lg:col-span-5 lg:col-start-7",
     ar: "aspect-[3/4]",
+    ratio: "3 / 4",
     mt: "lg:mt-12",
     sp: 40,
   },
@@ -74,6 +78,15 @@ const BrandStory = () => {
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
+
+    videoRefs.current.forEach((vid) => {
+      if (!vid) return;
+      vid.muted = true;
+      vid.defaultMuted = true;
+      vid.playsInline = true;
+      vid.load();
+      vid.play().catch(() => {});
+    });
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -146,6 +159,7 @@ const BrandStory = () => {
               clipPath: "inset(0% 0% 0% 0%)",
               duration: 1.25,
               ease: "power4.inOut",
+              clearProps: "clipPath",
               scrollTrigger: {
                 trigger: fig,
                 start: "top 88%",
@@ -211,8 +225,8 @@ const BrandStory = () => {
         if (videoEl) {
           ScrollTrigger.create({
             trigger: fig,
-            start: "top 80%",
-            end: "bottom 20%",
+            start: "top 95%",
+            end: "bottom 5%",
             onEnter: () => {
               videoEl.play().catch(() => {});
             },
@@ -292,14 +306,14 @@ const BrandStory = () => {
 
           <p
             data-up
-            className="max-w-[270px] font-[didot] text-lg italic leading-relaxed text-black/70 lg:pb-2 lg:text-right"
+            className="max-w-67.5 font-[didot] text-lg italic leading-relaxed text-black/70 lg:pb-2 lg:text-right"
           >
             Quiet proportions cut slowly for daily permanence.
           </p>
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1160px] py-4 sm:py-6">
+      <div className="mx-auto max-w-290 py-4 sm:py-6">
         <p
           data-statement
           aria-label={STATEMENT.map((w) => w.t).join(" ")}
@@ -334,19 +348,21 @@ const BrandStory = () => {
             <div
               data-clip
               className={`relative ${v.ar} w-full overflow-hidden bg-black/5`}
+              style={{ aspectRatio: v.ratio }}
             >
-              <div data-video className="absolute inset-0 will-change-transform">
+              <div data-video className="absolute inset-0 h-full w-full will-change-transform">
                 <video
                   ref={(el) => {
                     videoRefs.current[i] = el;
                   }}
                   src={v.src}
+                  autoPlay
                   muted
                   loop
                   playsInline
-                  preload="metadata"
+                  preload="auto"
                   aria-label={v.label}
-                  className="h-full w-full object-cover"
+                  className="block h-full w-full object-cover"
                 />
               </div>
             </div>
@@ -365,7 +381,7 @@ const BrandStory = () => {
         className="mt-16 flex flex-col items-start justify-between gap-6 pt-8 sm:mt-20 lg:mt-24 lg:flex-row lg:items-end"
       >
         <h3
-          className="m-0 max-w-[860px] font-[didot] text-black"
+          className="m-0 max-w-215 font-[didot] text-black"
           style={{
             fontSize: "clamp(2.4rem, 5.6vw, 6.2rem)",
             lineHeight: 0.96,

@@ -13,7 +13,7 @@ import Collection from "../components/Collection";
 import Buy from "../app/checkout/buy";
 import { useCart } from "../context/CartContext";
 import CartDrawer from "../components/CartDrawer";
-import Paralax from "../components/Parallax";
+// import Paralax from "../components/Parallax";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Featured from "../components/Featured";
 import Lookbook from "../components/Lookbook";
@@ -67,7 +67,7 @@ export default function Page() {
           <Featured />
           <VideoSection />
           <Collection />
-          <Paralax />
+          {/* <Paralax /> */}
           <Lookbook />
           <Brand />
           <Footer />

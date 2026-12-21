@@ -23,10 +23,18 @@ interface Product {
 }
 
 /* ছবির path শুধু "uploads/a.jpg" ধরনের হলে সামনে API বসে, নইলে যেমন আছে তেমনই */
-const imgSrc = (src: string) =>
-  /^(https?:)?\/\//.test(src) || src.startsWith("/") || src.startsWith("data:")
-    ? src
-    : `${API_URL}/${src}`;
+const imgSrc = (src: string) => {
+  const clean = (src || "").replace(/\\/g, "/").trim();
+  if (!clean) return "/zara14.webp";
+  if (/^(https?:)?\/\//.test(clean) || clean.startsWith("/") || clean.startsWith("data:")) {
+    return clean;
+  }
+  return `${API_URL}/${clean.replace(/^\/+/, "")}`;
+};
+
+const isUnoptimizedUrl = (url: string) =>
+  url.startsWith("data:") ||
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(url);
 
 export default function Collection() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -43,6 +51,7 @@ export default function Collection() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState<number>(0);
+  const [brokenIds, setBrokenIds] = useState<Record<string, boolean>>({});
 
   const [clickedProductId, setClickedProductId] = useState<string | null>(null);
 
@@ -219,6 +228,9 @@ export default function Collection() {
             const isAlreadyInCart = safeCart.some(
               (item) => item.id === product._id,
             );
+            const resolvedSrc = brokenIds[product._id]
+              ? "/zara14.webp"
+              : imgSrc(product.image);
 
             let buttonText = "+ Add to Cart";
             if (clickedProductId === product._id) {
@@ -250,13 +262,22 @@ export default function Collection() {
                 key={product._id}
                 className="product-card group relative cursor-pointer"
               >
-                <div className="relative aspect-3/4 w-full overflow-hidden bg-white/30">
+                <div
+                  className="relative aspect-3/4 w-full overflow-hidden bg-white/30"
+                  style={{ aspectRatio: "3 / 4" }}
+                >
                   <Image
-                    src={imgSrc(product.image)}
+                    src={resolvedSrc}
                     alt={product.name}
                     fill
                     priority={index <= 3}
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                    unoptimized={isUnoptimizedUrl(resolvedSrc)}
+                    sizes="(max-width: 768px) 50vw, (max-width: 1024px) 50vw, 25vw"
+                    onError={() =>
+                      setBrokenIds((prev) =>
+                        prev[product._id] ? prev : { ...prev, [product._id]: true },
+                      )
+                    }
                     className="object-cover transition-transform duration-1000 group-hover:scale-105"
                   />
 

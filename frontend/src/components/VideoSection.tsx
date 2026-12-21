@@ -21,7 +21,7 @@ const VIDEO_ASPECT = "aspect-[3/4]";
 const dresses: DressStudy[] = [
   {
     title: "Structured Wool Coat",
-    img: "/girlsvideo1image.webp",
+    img: "/girlsimage1.webp",
     video: "/girlsvideo1.mp4",
     description: "Sharp shoulder tailoring with a clean drape that holds its line through long days.",
     wrap: "lg:col-span-6 lg:col-start-1",
@@ -30,7 +30,7 @@ const dresses: DressStudy[] = [
   },
   {
     title: "Raw Linen Column",
-    img: "/boysvideo1image.webp",
+    img: "/boysimage1.webp",
     video: "/boysvideo1.mp4",
     description: "Breathable open weave that softens with every wear and moves without stiffness.",
     wrap: "lg:col-span-5 lg:col-start-8",
@@ -64,7 +64,51 @@ const dresses: DressStudy[] = [
     mt: "lg:mt-12",
     sp: 30,
   },
-  // নতুন ছবি ও ভিডিও যোগ করতে চাইলে এখানে আরও entry বসিয়ে দিন
+  {
+    title: "Sculpted Poplin Shirtdress",
+    img: "/girlsimage4.webp",
+    video: "/girlsvideo4.mp4",
+    description: "Crisp placket tension and elongated cuffs designed to stay composed from studio to dinner.",
+    wrap: "lg:col-span-6 lg:col-start-7",
+    mt: "lg:mt-6",
+    sp: 26,
+  },
+  {
+    title: "Brushed Twill Overshirt",
+    img: "/girlsimage5.webp",
+    video: "/girlsvideo5.mp4",
+    description: "Mid-weight brushed cotton with understated welt pockets and a relaxed boxy drop.",
+    wrap: "lg:col-span-5 lg:col-start-1",
+    mt: "lg:mt-16",
+    sp: 32,
+  },
+  {
+    title: "Double-Breasted Salon Suit",
+    img: "/girlsimage6.webp",
+    video: "/girlsvideo6.mp4",
+    description: "Soft canvas construction with peak lapels that lengthen the torso without excess bulk.",
+    wrap: "lg:col-span-6 lg:col-start-6",
+    mt: "lg:mt-4",
+    sp: 36,
+  },
+  {
+    title: "Velvet Cowl Evening Gown",
+    img: "/girlsimage7.webp",
+    video: "/girlsvideo7.mp4",
+    description: "Deep pile matte finish that gathers gently at the hip and trails with quiet weight.",
+    wrap: "lg:col-span-5 lg:col-start-2",
+    mt: "lg:mt-14",
+    sp: 28,
+  },
+  {
+    title: "Belted Gabardine Duster",
+    img: "/girlsimage8.webp",
+    video: "/girlsvideo8.mp4",
+    description: "Full-length outer layer with an inverted back pleat for fluid stride and silhouette.",
+    wrap: "lg:col-span-6 lg:col-start-3",
+    mt: "lg:mt-10",
+    sp: 30,
+  },
 ];
 
 const DressLookbookSection = () => {
@@ -76,6 +120,8 @@ const DressLookbookSection = () => {
     if (!root) return;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
@@ -90,7 +136,7 @@ const DressLookbookSection = () => {
           clearProps: "transform",
           scrollTrigger: {
             trigger: "[data-head]",
-            start: "top 88%",
+            start: "top 92%",
             once: true,
           },
         },
@@ -104,20 +150,23 @@ const DressLookbookSection = () => {
         const sp = Number(card.dataset.sp || 28);
         const videoEl = videoRefs.current[index];
 
-        gsap.fromTo(
-          card,
-          { y: sp * 0.5 },
-          {
-            y: -sp * 0.5,
-            ease: "none",
-            scrollTrigger: {
-              trigger: card,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.85,
+        if (isDesktop) {
+          gsap.fromTo(
+            card,
+            { y: sp * 0.5 },
+            {
+              y: -sp * 0.5,
+              ease: "none",
+              scrollTrigger: {
+                trigger: card,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 0.85,
+                invalidateOnRefresh: true,
+              },
             },
-          },
-        );
+          );
+        }
 
         if (videoBox) {
           gsap.fromTo(
@@ -125,11 +174,12 @@ const DressLookbookSection = () => {
             { clipPath: "inset(100% 0% 0% 0%)" },
             {
               clipPath: "inset(0% 0% 0% 0%)",
-              duration: 1.15,
+              duration: 1.05,
               ease: "power4.inOut",
+              clearProps: "clipPath",
               scrollTrigger: {
                 trigger: card,
-                start: "top 86%",
+                start: "top 92%",
                 once: true,
               },
             },
@@ -139,23 +189,23 @@ const DressLookbookSection = () => {
         if (imageBox) {
           gsap.fromTo(
             imageBox,
-            { y: 36, opacity: 0 },
+            { y: 24, opacity: 1 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.9,
+              duration: 0.85,
               ease: "power3.out",
               clearProps: "transform",
               scrollTrigger: {
                 trigger: card,
-                start: "top 76%",
+                start: "top 90%",
                 once: true,
               },
             },
           );
         }
 
-        if (imageEl) {
+        if (imageEl && isDesktop) {
           gsap.fromTo(
             imageEl,
             { yPercent: -8, scale: 1.14 },
@@ -168,6 +218,7 @@ const DressLookbookSection = () => {
                 start: "top bottom",
                 end: "bottom top",
                 scrub: 0.8,
+                invalidateOnRefresh: true,
               },
             },
           );
@@ -176,17 +227,17 @@ const DressLookbookSection = () => {
         if (copyBox) {
           gsap.fromTo(
             copyBox,
-            { y: 24, opacity: 0 },
+            { y: 18, opacity: 1 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.85,
-              delay: 0.12,
+              duration: 0.8,
+              delay: 0.08,
               ease: "power3.out",
               clearProps: "transform",
               scrollTrigger: {
                 trigger: card,
-                start: "top 74%",
+                start: "top 90%",
                 once: true,
               },
             },
@@ -196,8 +247,8 @@ const DressLookbookSection = () => {
         if (videoEl) {
           ScrollTrigger.create({
             trigger: card,
-            start: "top 75%",
-            end: "bottom 25%",
+            start: "top 80%",
+            end: "bottom 20%",
             onEnter: () => {
               videoEl.play().catch(() => {});
             },
@@ -213,34 +264,18 @@ const DressLookbookSection = () => {
           });
         }
       });
-
-      gsap.fromTo(
-        "[data-closing-line]",
-        { yPercent: 115, opacity: 0 },
-        {
-          yPercent: 0,
-          opacity: 1,
-          duration: 1.05,
-          stagger: 0.12,
-          ease: "power4.out",
-          clearProps: "transform",
-          scrollTrigger: {
-            trigger: "[data-closing]",
-            start: "top 90%",
-            once: true,
-          },
-        },
-      );
     }, root);
 
     const refresh = () => ScrollTrigger.refresh();
     const timer = window.setTimeout(refresh, 250);
     window.addEventListener("load", refresh);
+    window.addEventListener("resize", refresh);
     document.fonts?.ready.then(refresh);
 
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("load", refresh);
+      window.removeEventListener("resize", refresh);
       ctx.revert();
     };
   }, []);
@@ -251,7 +286,10 @@ const DressLookbookSection = () => {
       id="collection"
       className="relative w-full overflow-x-clip bg-[#FBF3E4] px-5 py-20 text-black sm:px-10 md:py-28 lg:px-[6%]"
     >
-      <div data-head className="mb-16 flex flex-col gap-5 sm:mb-20 lg:mb-28 lg:flex-row lg:items-end lg:justify-between">
+      <div
+        data-head
+        className="mb-16 flex flex-col gap-5 sm:mb-20 lg:mb-28 lg:flex-row lg:items-end lg:justify-between"
+      >
         <h2
           className="m-0 font-[didot] text-black"
           style={{
@@ -272,15 +310,15 @@ const DressLookbookSection = () => {
           </span>
         </h2>
 
-        <p className="max-w-[300px] font-[didot] text-lg italic leading-relaxed text-black/70 lg:text-right">
+        <p className="max-w-75 font-[didot] text-lg italic leading-relaxed text-black/70 lg:text-right">
           Each silhouette paired with its note and runway film.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-y-24 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-24">
+      <div className="grid grid-cols-1 gap-y-24 lg:grid-flow-dense lg:grid-cols-12 lg:gap-x-10 lg:gap-y-24">
         {dresses.map((dress, i) => (
           <article
-            key={dress.title}
+            key={`${dress.title}-${i}`}
             data-dress-card
             data-sp={dress.sp}
             className={`m-0 ${dress.wrap} ${dress.mt}`}
@@ -307,20 +345,20 @@ const DressLookbookSection = () => {
               <div className="flex flex-col gap-5 sm:col-span-5">
                 <div
                   data-img-wrap
-                  className="relative aspect-[3/4] w-full overflow-hidden bg-black/5 will-change-transform"
+                  className="relative aspect-3/4 w-full overflow-hidden bg-black/5"
                 >
-                  <div data-img className="absolute inset-0 will-change-transform">
+                  <div data-img className="relative h-full w-full">
                     <Image
                       src={dress.img}
                       alt={dress.title}
                       fill
-                      sizes="(min-width: 1024px) 28vw, 100vw"
+                      sizes="(min-width: 1024px) 28vw, (min-width: 640px) 42vw, 100vw"
                       className="object-cover"
                     />
                   </div>
                 </div>
 
-                <div data-copy className="will-change-transform">
+                <div data-copy>
                   <h3 className="m-0 font-[didot] text-2xl italic leading-tight text-black sm:text-3xl">
                     {dress.title}
                   </h3>
