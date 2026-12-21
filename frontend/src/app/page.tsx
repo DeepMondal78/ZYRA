@@ -8,6 +8,7 @@ import Navbar from "../components/Navbar";
 import Cursor from "../components/Cursor";
 import Hero from "../components/Hero";
 import About from "../components/About";
+import VideoSection from "../components/VideoSection";
 import Collection from "../components/Collection";
 import Buy from "../app/checkout/buy";
 import { useCart } from "../context/CartContext";
@@ -63,9 +64,10 @@ export default function Page() {
           <Navbar />
           <Hero isLoading={isLoading} />
           <About />
+          <Featured />
+          <VideoSection />
           <Collection />
           <Paralax />
-          <Featured />
           <Lookbook />
           <Brand />
           <Footer />

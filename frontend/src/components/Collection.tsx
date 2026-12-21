@@ -10,6 +10,10 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
 interface Product {
   _id: string;
   name: string;
@@ -18,44 +22,80 @@ interface Product {
   description?: string;
 }
 
+/* ছবির path শুধু "uploads/a.jpg" ধরনের হলে সামনে API বসে, নইলে যেমন আছে তেমনই */
+const imgSrc = (src: string) =>
+  /^(https?:)?\/\//.test(src) || src.startsWith("/") || src.startsWith("data:")
+    ? src
+    : `${API_URL}/${src}`;
+
 export default function Collection() {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const { addToCart, cart } = useCart() as {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     addToCart: (product: any) => void;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     cart: any[];
   };
 
   const [dbProducts, setDbProducts] = useState<Product[]>([]);
   const [visibleCount, setVisibleCount] = useState<number>(8);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState<number>(0);
 
   const [clickedProductId, setClickedProductId] = useState<string | null>(null);
 
   const lenis = useLenis() as { resize?: () => void } | undefined;
 
+  /* ---------- data আনা ---------- */
   useEffect(() => {
-    const fetchProducts = async () => {
+    const ctrl = new AbortController();
+
+    (async () => {
+      setLoading(true);
+      setError(null);
       try {
-        
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-        const response = await fetch(`${apiUrl}/api/products`);
+        const res = await fetch(`${API_URL}/api/products`, {
+          signal: ctrl.signal,
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          throw new Error(`Server replied ${res.status} ${res.statusText}`);
+        }
 
-        const data = await response.json();
-        setDbProducts(data);
-        setLoading(false);
-      } catch (error) {
-        console.error("Error fetching products from ZYRA backend:", error);
-        setLoading(false);
+        const data = await res.json();
+        const list: Product[] | null = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.products)
+            ? data.products
+            : Array.isArray(data?.data)
+              ? data.data
+              : null;
+
+        if (!list) {
+          throw new Error(
+            "Unexpected response: expected an array of products, got " +
+              JSON.stringify(data).slice(0, 120),
+          );
+        }
+
+        setDbProducts(list);
+      } catch (e) {
+        if (ctrl.signal.aborted) return;
+        console.error("ZYRA products fetch failed:", e);
+        setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        if (!ctrl.signal.aborted) setLoading(false);
       }
-    };
+    })();
 
-    fetchProducts();
-  }, []);
+    return () => ctrl.abort();
+  }, [reloadKey]);
 
-  // Lenis Resize
+  /* ---------- Load More-এর পর Lenis আর ScrollTrigger-এর মাপ ঠিক করা ---------- */
   useEffect(() => {
-    if (loading || dbProducts.length === 0) return;
+    if (loading || error || dbProducts.length === 0) return;
 
     if (visibleCount > 8) {
       ScrollTrigger.refresh();
@@ -64,37 +104,53 @@ export default function Collection() {
       const timeout = setTimeout(() => {
         ScrollTrigger.refresh();
         if (lenis?.resize) lenis.resize();
-        window.dispatchEvent(new Event('resize'));
+        window.dispatchEvent(new Event("resize"));
       }, 500);
 
       return () => clearTimeout(timeout);
     }
-  }, [visibleCount, lenis, dbProducts, loading]);
+  }, [visibleCount, lenis, dbProducts, loading, error]);
 
-  // GSAP Animation
+  /* ---------- কার্ড আসার animation ---------- */
   useEffect(() => {
-    if (loading || dbProducts.length === 0) return;
+    if (loading || error || dbProducts.length === 0) return;
 
     const ctx = gsap.context(() => {
-      gsap.from(".product-card", {
-        y: 40,
-        opacity: 0,
-        duration: 0.8,
-        stagger: 0.1,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: ".product-grid",
-          start: "top 90%",
-        }
-      });
+      gsap.fromTo(
+        ".product-card",
+        { y: 40, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.8,
+          stagger: 0.1,
+          ease: "power2.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".product-grid",
+            start: "top 90%",
+            once: true,
+            refreshPriority: -2,
+          },
+        },
+      );
     }, containerRef);
-    return () => ctx.revert();
-  }, [visibleCount, dbProducts, loading]);
+
+    /* কার্ড বসার পর জায়গা আবার হিসাব, যাতে কার্ড অদৃশ্য না থাকে */
+    const t = window.setTimeout(() => ScrollTrigger.refresh(), 300);
+
+    return () => {
+      window.clearTimeout(t);
+      ctx.revert();
+    };
+  }, [visibleCount, dbProducts, loading, error]);
 
   const showMoreProducts = () => {
     setVisibleCount(dbProducts.length);
-    document.body.style.height = 'auto';
+    document.body.style.height = "auto";
   };
+
+  const safeCart = cart ?? [];
 
   return (
     <section
@@ -104,32 +160,66 @@ export default function Collection() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-baseline mb-16 border-b border-black/10 pb-6">
         <div>
-          <h1 className="text-4xl md:text-6xl font-[didot] tracking-tight text-black uppercase">View All</h1>
-          <p className="text-[10px] uppercase tracking-[0.3em] mt-2 text-black/50">Summer Collection 2026</p>
+          <h1 className="text-4xl md:text-6xl font-[didot] tracking-tight text-black uppercase">
+            View All
+          </h1>
+          <p className="text-[10px] uppercase tracking-[0.3em] mt-2 text-black/50">
+            Summer Collection 2026
+          </p>
         </div>
 
         <div className="flex justify-between md:justify-end w-full md:w-auto gap-8 mt-8 md:mt-0 text-[10px] uppercase tracking-widest">
           <div className="flex gap-8">
-            <button className="hover:underline underline-offset-4 cursor-pointer">Filter</button>
-            <button className="hover:underline underline-offset-4 cursor-pointer">Sort By</button>
+            <button className="hover:underline underline-offset-4 cursor-pointer">
+              Filter
+            </button>
+            <button className="hover:underline underline-offset-4 cursor-pointer">
+              Sort By
+            </button>
           </div>
-          <span className="text-black/30">{loading ? "..." : dbProducts.length} Products</span>
+          <span className="text-black/30">
+            {loading ? "..." : dbProducts.length} Products
+          </span>
         </div>
       </div>
 
-      {/* Product Grid Loader */}
+      {/* Product Grid */}
       {loading ? (
         <div className="w-full py-32 flex justify-center items-center font-[didot] text-xl tracking-widest uppercase text-black/40 animate-pulse">
           Loading ZYRA Collection...
         </div>
+      ) : error ? (
+        <div
+          role="alert"
+          className="w-full py-24 flex flex-col items-center gap-4 text-center"
+        >
+          <p className="font-[didot] text-xl tracking-widest uppercase text-black">
+            Could not load products
+          </p>
+          <p className="max-w-xl break-words font-mono text-[11px] text-red-700">
+            {error}
+          </p>
+          <p className="font-mono text-[10px] text-black/50">
+            {API_URL}/api/products
+          </p>
+          <button
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="border border-black px-8 py-3 text-[11px] uppercase tracking-widest cursor-pointer hover:bg-black hover:text-white transition-colors"
+          >
+            Try again
+          </button>
+        </div>
+      ) : dbProducts.length === 0 ? (
+        <div className="w-full py-32 text-center font-[didot] text-xl tracking-widest uppercase text-black/40">
+          No products found
+        </div>
       ) : (
         <div className="product-grid grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-20">
           {dbProducts.slice(0, visibleCount).map((product, index) => {
+            const isAlreadyInCart = safeCart.some(
+              (item) => item.id === product._id,
+            );
 
-           
-            const isAlreadyInCart = cart.some((item) => item.id === product._id);
-
-           
             let buttonText = "+ Add to Cart";
             if (clickedProductId === product._id) {
               buttonText = "✓ Added to Cart";
@@ -137,11 +227,32 @@ export default function Collection() {
               buttonText = "Already in Cart";
             }
 
+            const add = (e: React.MouseEvent) => {
+              e.stopPropagation();
+              if (isAlreadyInCart) return;
+
+              addToCart({
+                id: product._id,
+                name: product.name,
+                price: String(product.price),
+                img: product.image,
+              });
+
+              // "Added to Cart"
+              setClickedProductId(product._id);
+              setTimeout(() => {
+                setClickedProductId(null);
+              }, 1200);
+            };
+
             return (
-              <div key={product._id} className="product-card group relative cursor-pointer">
+              <div
+                key={product._id}
+                className="product-card group relative cursor-pointer"
+              >
                 <div className="relative aspect-3/4 w-full overflow-hidden bg-white/30">
                   <Image
-                    src={product.image}
+                    src={imgSrc(product.image)}
                     alt={product.name}
                     fill
                     priority={index <= 3}
@@ -149,21 +260,9 @@ export default function Collection() {
                     className="object-cover transition-transform duration-1000 group-hover:scale-105"
                   />
 
-                  
                   <div className="absolute inset-x-0 bottom-0 p-3 translate-y-full md:group-hover:translate-y-0 transition-transform duration-500 bg-white/90 backdrop-blur-sm text-center hidden md:block z-20">
                     <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (isAlreadyInCart) return; 
-
-                        addToCart({ id: product._id, name: product.name, price: String(product.price), img: product.image });
-
-                        //"Added to Cart" 
-                        setClickedProductId(product._id);
-                        setTimeout(() => {
-                          setClickedProductId(null);
-                        }, 1200);
-                      }}
+                      onClick={add}
                       className={`w-full text-[10px] uppercase tracking-widest font-bold transition py-2 cursor-pointer 
                         ${isAlreadyInCart ? "text-amber-700/70 font-medium cursor-not-allowed" : "text-gray-600 hover:text-black"} 
                         ${clickedProductId === product._id ? "text-emerald-600" : ""}`}
@@ -183,30 +282,27 @@ export default function Collection() {
                       {isAlreadyInCart ? "In Your Bag" : "New Arrival"}
                     </p>
                   </div>
-                  <span className="text-[11px] md:text-[13px] font-medium text-black">${product.price}</span>
+                  <span className="text-[11px] md:text-[13px] font-medium text-black">
+                    ${product.price}
+                  </span>
                 </div>
 
                 {/* Mobile Add to Cart Button */}
                 <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (isAlreadyInCart) return;
-
-                    addToCart({ id: product._id, name: product.name, price: String(product.price), img: product.image });
-
-                    setClickedProductId(product._id);
-                    setTimeout(() => {
-                      setClickedProductId(null);
-                    }, 1200);
-                  }}
+                  onClick={add}
                   className={`w-full mt-3 py-3 border text-[9px] uppercase tracking-widest md:hidden transition-colors cursor-pointer
-                    ${isAlreadyInCart
-                      ? "border-amber-600/20 text-amber-700/70 bg-amber-500/5 cursor-not-allowed"
-                      : "border-black/10 text-gray-500 active:bg-black active:text-white"
+                    ${
+                      isAlreadyInCart
+                        ? "border-amber-600/20 text-amber-700/70 bg-amber-500/5 cursor-not-allowed"
+                        : "border-black/10 text-gray-500 active:bg-black active:text-white"
                     }
                     ${clickedProductId === product._id ? "border-emerald-500/30 text-emerald-600 bg-emerald-500/5" : ""}`}
                 >
-                  {clickedProductId === product._id ? "✓ Added" : isAlreadyInCart ? "Already in Cart" : "Add to Cart"}
+                  {clickedProductId === product._id
+                    ? "✓ Added"
+                    : isAlreadyInCart
+                      ? "Already in Cart"
+                      : "Add to Cart"}
                 </button>
               </div>
             );
@@ -215,7 +311,7 @@ export default function Collection() {
       )}
 
       {/* Load More Section */}
-      {!loading && visibleCount < dbProducts.length && (
+      {!loading && !error && visibleCount < dbProducts.length && (
         <div className="mt-32 flex justify-center pb-20">
           <button
             onClick={showMoreProducts}

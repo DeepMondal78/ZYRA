@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import Search from "../components/Search";
 import { PiShoppingBagLight } from "react-icons/pi";
@@ -51,6 +51,19 @@ interface CartContextType {
   totalPrice: number;
 }
 
+/* মেনু বন্ধ থাকলে লেখা আর ছবির কার্ড যে অবস্থায় লুকিয়ে থাকে */
+const hideMenuText = (m: HTMLElement) => {
+  gsap.set(m.querySelectorAll("[data-zc]"), { yPercent: 115 });
+  gsap.set(m.querySelectorAll("[data-photo]"), { opacity: 0, y: 60, scale: 0.92 });
+  gsap.set(m.querySelectorAll("[data-col]"), { opacity: 0, y: 28 });
+  gsap.set(m.querySelectorAll("[data-li]"), { opacity: 0, y: 18 });
+  gsap.set(m.querySelectorAll("[data-big]"), {
+    yPercent: 115,
+    skewY: 6,
+    transformOrigin: "0% 100%",
+  });
+};
+
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
@@ -59,44 +72,108 @@ export default function Navbar() {
   const [showLogin, setShowLogin] = useState<boolean>(false);
   const [showHelp, setShowHelp] = useState<boolean>(false);
 
+  const menuRef = useRef<HTMLDivElement>(null);
+  const imgRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const shownImg = useRef(0);
+  const tlRef = useRef<gsap.core.Timeline | null>(null);
+  const resetRef = useRef<gsap.core.Tween | null>(null);
+
   const { cartCount } = useCart() as CartContextType;
 
   const images: string[] = ["/zara19.webp", "/zara12.webp", "/zara14.webp", "/zara15.webp", "/zara16.webp"];
+
+  /* শুরুর অবস্থা: প্রথম ছবি দেখা যায়, বাকিগুলো নিচে লুকানো, লেখা লুকানো */
+  useLayoutEffect(() => {
+    imgRefs.current.forEach((el, i) => {
+      if (!el) return;
+      gsap.set(el, {
+        clipPath: i === 0 ? "inset(0% 0% 0% 0%)" : "inset(100% 0% 0% 0%)",
+        zIndex: i === 0 ? 2 : 1,
+      });
+    });
+    if (menuRef.current) hideMenuText(menuRef.current);
+  }, []);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (isOpen) {
       interval = setInterval(() => {
         setCurrentImg((prev) => (prev + 1) % images.length);
-      }, 1000);
+      }, 1800);
     }
     return () => clearInterval(interval);
   }, [isOpen, images.length]);
 
+  /* ---------- ছবি বদলের animation ---------- */
+  useEffect(() => {
+    const from = shownImg.current;
+    if (from === currentImg) return;
+    shownImg.current = currentImg;
+
+    const next = imgRefs.current[currentImg];
+    const prev = imgRefs.current[from];
+    if (!next || !prev) return;
+    const nextIn = next.firstElementChild as HTMLElement;
+    const prevIn = prev.firstElementChild as HTMLElement;
+
+    gsap.killTweensOf([next, prev, nextIn, prevIn]);
+    gsap.set(next, { zIndex: 3, clipPath: "inset(100% 0% 0% 0%)" });
+    gsap.set(prev, { zIndex: 2 });
+    gsap.set(nextIn, { scale: 1.45, yPercent: 12 });
+
+    gsap
+      .timeline({
+        onComplete: () => {
+          gsap.set(prev, { zIndex: 1, clipPath: "inset(100% 0% 0% 0%)" });
+          gsap.set(prevIn, { yPercent: 0, scale: 1 });
+          gsap.set(next, { zIndex: 2 });
+        },
+      })
+      /* নতুন ছবি নিচ থেকে পর্দার মতো উঠে আসে */
+      .to(next, { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power4.inOut" }, 0)
+      /* ভেতরে ধীরে zoom-out হয়ে বসে */
+      .to(nextIn, { scale: 1, yPercent: 0, duration: 1.4, ease: "power3.out" }, 0)
+      /* পুরনো ছবি উপরে সরতে সরতে ঢাকা পড়ে */
+      .to(prevIn, { yPercent: -18, scale: 1.1, duration: 1, ease: "power4.inOut" }, 0);
+  }, [currentImg]);
+
   useEffect(() => {
     const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
+    const m = menuRef.current;
 
     if (isOpen || showLogin) {
       document.body.style.overflow = "hidden";
     }
 
+    tlRef.current?.kill();
+
     if (isOpen) {
-      gsap.to(".nav-link", {
-        y: 0,
-        opacity: 1,
-        stagger: 0.05,
-        duration: 0.8,
-        ease: "power4.out",
-      });
       document.body.style.paddingRight = `${scrollBarWidth}px`;
+      resetRef.current?.kill();
+      if (!m) return;
+
+      /* পর্দা সরে এলে লেখাগুলো একটার পর একটা ফোটে */
+      const q = (s: string) => m.querySelectorAll(s);
+      tlRef.current = gsap
+        .timeline({ delay: 0.5 })
+        .to(q("[data-photo]"), { opacity: 1, y: 0, scale: 1, duration: 1.1, ease: "power4.out" }, 0)
+        .to(q("[data-zc]"), { yPercent: 0, duration: 1.1, ease: "power4.out", stagger: 0.07 }, 0.15)
+        .to(q("[data-big]"), { yPercent: 0, skewY: 0, duration: 1.1, ease: "power4.out", stagger: 0.09 }, 0.2)
+        .to(q("[data-col]"), { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.1 }, 0.3)
+        .to(q("[data-li]"), { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.06 }, 0.4);
     } else if (!showLogin) {
-      gsap.to(".nav-link", {
-        y: 50,
-        opacity: 0,
-        duration: 0.5,
-      });
       document.body.style.overflow = "auto";
       document.body.style.paddingRight = "0px";
+      if (!m) return;
+
+      /* বন্ধ হওয়ার সময় লেখা উপরে মিলিয়ে যায়, পর্দা সরে গেলে শুরুর অবস্থায় ফেরে */
+      const q = (s: string) => m.querySelectorAll(s);
+      tlRef.current = gsap
+        .timeline()
+        .to(q("[data-big]"), { yPercent: -115, duration: 0.5, ease: "power3.in", stagger: 0.04 }, 0)
+        .to(q("[data-photo], [data-col], [data-li]"), { opacity: 0, duration: 0.4 }, 0)
+        .to(q("[data-zc]"), { yPercent: -115, duration: 0.45, ease: "power3.in", stagger: 0.03 }, 0);
+      resetRef.current = gsap.delayedCall(1.1, () => hideMenuText(m));
     }
   }, [isOpen, showLogin]);
 
@@ -157,39 +234,64 @@ export default function Navbar() {
 
         </div>
 
-        <div className={`fixed inset-0 bg-white z-100 transition-transform duration-1000 ease-[cubic-bezier(0.83,0,0.17,1)] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div
+          ref={menuRef}
+          className={`fixed inset-0 bg-white z-100 transition-transform duration-1000 ease-[cubic-bezier(0.83,0,0.17,1)] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+        >
           <div className="grid grid-cols-1 md:grid-cols-12 h-full pt-40 px-8 md:px-20 overflow-y-auto pb-20">
 
             <div className="md:col-span-5 md:flex items-center justify-center relative">
-              <div className="nav-link opacity-0 translate-y-20 relative w-full h-125 flex gap-3.5 items-center justify-center">
-                <h1 className="absolute text-[12vw] font-[didot] text-black tracking-[0.1rem] z-10 select-none">ZYRA</h1>
-                <div className="relative w-55 h-70 z-0 overflow-hidden shadow-2xl">
-                  <Image
-                    src={images[currentImg]}
-                    alt="loop-model"
-                    fill
-                    sizes="300px"
-                    className="object-cover transition-opacity duration-500"
-                  />
+              <div className="relative w-full h-125 flex gap-3.5 items-center justify-center">
+                <h1
+                  aria-label="ZYRA"
+                  className="absolute text-[12vw] font-[didot] text-black tracking-[0.1rem] z-10 select-none"
+                >
+                  {"ZYRA".split("").map((c, i) => (
+                    <span key={i} aria-hidden="true" className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em]">
+                      <span data-zc className="inline-block">{c}</span>
+                    </span>
+                  ))}
+                </h1>
+                <div data-photo className="relative w-55 h-70 z-0 overflow-hidden shadow-2xl">
+                  {images.map((src, i) => (
+                    <div
+                      key={src}
+                      ref={(el) => {
+                        imgRefs.current[i] = el;
+                      }}
+                      className="absolute inset-0"
+                    >
+                      <div className="absolute inset-0 will-change-transform">
+                        <Image
+                          src={src}
+                          alt={i === currentImg ? "loop-model" : ""}
+                          fill
+                          sizes="300px"
+                          loading="eager"
+                          className="object-cover"
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
 
             <div className="md:col-span-4 flex space-x-15 mt-12 md:mt-0 text-left md:pl-10">
-              <div className="nav-link opacity-0 translate-y-10">
+              <div data-col>
                 <p className="text-[9px] uppercase tracking-[0.2em] text-black/40 mb-5">|01| New In</p>
                 <ul className="space-y-3 text-[11px] uppercase tracking-widest font-medium text-black">
-                  <li className="hover:line-through cursor-pointer">The New</li>
-                  <li className="hover:line-through cursor-pointer">The Item</li>
-                  <li className="hover:line-through cursor-pointer">Into the Process</li>
+                  <li data-li className="hover:line-through cursor-pointer">The New</li>
+                  <li data-li className="hover:line-through cursor-pointer">The Item</li>
+                  <li data-li className="hover:line-through cursor-pointer">Into the Process</li>
                 </ul>
               </div>
-              <div className="nav-link opacity-0 translate-y-10">
+              <div data-col>
                 <p className="text-[9px] uppercase tracking-[0.2em] text-black/40 mb-5">|02| Collection</p>
                 <ul className="space-y-3 text-[11px] uppercase tracking-widest font-medium text-black">
-                  <li className="hover:line-through cursor-pointer">Dresses</li>
-                  <li className="hover:line-through cursor-pointer">T-Shirts</li>
-                  <li className="hover:line-through cursor-pointer">Jeans</li>
+                  <li data-li className="hover:line-through cursor-pointer">Dresses</li>
+                  <li data-li className="hover:line-through cursor-pointer">T-Shirts</li>
+                  <li data-li className="hover:line-through cursor-pointer">Jeans</li>
                 </ul>
               </div>
             </div>
@@ -199,7 +301,8 @@ export default function Navbar() {
                 <div key={item} className="overflow-hidden">
                   <a
                     href="#"
-                    className="nav-link block text-4xl md:text-5xl text-black font-medium uppercase tracking-tighter translate-y-full opacity-0 transition-all"
+                    data-big
+                    className="block text-4xl md:text-5xl text-black font-medium uppercase tracking-tighter"
                   >
                     <SplitText>{item}</SplitText>
                   </a>
