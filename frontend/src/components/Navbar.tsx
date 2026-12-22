@@ -4,6 +4,7 @@ import gsap from "gsap";
 import Search from "../components/Search";
 import { PiShoppingBagLight } from "react-icons/pi";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useCart } from "../context/CartContext";
 import Help from "../components/Help";
 
@@ -43,7 +44,11 @@ const SplitText = ({ children }: SplitTextProps) => {
 
 const hideMenuText = (m: HTMLElement) => {
   gsap.set(m.querySelectorAll("[data-zc]"), { yPercent: 115 });
-  gsap.set(m.querySelectorAll("[data-photo]"), { opacity: 0, y: 60, scale: 0.92 });
+  gsap.set(m.querySelectorAll("[data-photo]"), {
+    opacity: 0,
+    y: 60,
+    scale: 0.92,
+  });
   gsap.set(m.querySelectorAll("[data-col]"), { opacity: 0, y: 28 });
   gsap.set(m.querySelectorAll("[data-li]"), { opacity: 0, y: 18 });
   gsap.set(m.querySelectorAll("[data-big]"), {
@@ -64,6 +69,7 @@ export default function Navbar() {
   const shownImg = useRef(0);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const resetRef = useRef<gsap.core.Tween | null>(null);
+  const router = useRouter();
 
   const {
     cartCount,
@@ -74,7 +80,13 @@ export default function Navbar() {
     clearCart,
   } = useCart();
 
-  const images: string[] = ["/zara19.webp", "/zara12.webp", "/zara14.webp", "/zara15.webp", "/zara16.webp"];
+  const images: string[] = [
+    "/zara19.webp",
+    "/zara12.webp",
+    "/zara14.webp",
+    "/zara15.webp",
+    "/zara16.webp",
+  ];
 
   const handleLogout = () => {
     localStorage.removeItem("zyra_token");
@@ -129,13 +141,26 @@ export default function Navbar() {
           gsap.set(next, { zIndex: 2 });
         },
       })
-      .to(next, { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power4.inOut" }, 0)
-      .to(nextIn, { scale: 1, yPercent: 0, duration: 1.4, ease: "power3.out" }, 0)
-      .to(prevIn, { yPercent: -18, scale: 1.1, duration: 1, ease: "power4.inOut" }, 0);
+      .to(
+        next,
+        { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power4.inOut" },
+        0,
+      )
+      .to(
+        nextIn,
+        { scale: 1, yPercent: 0, duration: 1.4, ease: "power3.out" },
+        0,
+      )
+      .to(
+        prevIn,
+        { yPercent: -18, scale: 1.1, duration: 1, ease: "power4.inOut" },
+        0,
+      );
   }, [currentImg]);
 
   useEffect(() => {
-    const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
+    const scrollBarWidth =
+      window.innerWidth - document.documentElement.clientWidth;
     const m = menuRef.current;
 
     if (isOpen) {
@@ -152,11 +177,43 @@ export default function Navbar() {
       const q = (s: string) => m.querySelectorAll(s);
       tlRef.current = gsap
         .timeline({ delay: 0.5 })
-        .to(q("[data-photo]"), { opacity: 1, y: 0, scale: 1, duration: 1.1, ease: "power4.out" }, 0)
-        .to(q("[data-zc]"), { yPercent: 0, duration: 1.1, ease: "power4.out", stagger: 0.07 }, 0.15)
-        .to(q("[data-big]"), { yPercent: 0, skewY: 0, duration: 1.1, ease: "power4.out", stagger: 0.09 }, 0.2)
-        .to(q("[data-col]"), { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.1 }, 0.3)
-        .to(q("[data-li]"), { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.06 }, 0.4);
+        .to(
+          q("[data-photo]"),
+          { opacity: 1, y: 0, scale: 1, duration: 1.1, ease: "power4.out" },
+          0,
+        )
+        .to(
+          q("[data-zc]"),
+          { yPercent: 0, duration: 1.1, ease: "power4.out", stagger: 0.07 },
+          0.15,
+        )
+        .to(
+          q("[data-big]"),
+          {
+            yPercent: 0,
+            skewY: 0,
+            duration: 1.1,
+            ease: "power4.out",
+            stagger: 0.09,
+          },
+          0.2,
+        )
+        .to(
+          q("[data-col]"),
+          { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.1 },
+          0.3,
+        )
+        .to(
+          q("[data-li]"),
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.7,
+            ease: "power3.out",
+            stagger: 0.06,
+          },
+          0.4,
+        );
     } else {
       document.body.style.overflow = "auto";
       document.body.style.paddingRight = "0px";
@@ -165,9 +222,21 @@ export default function Navbar() {
       const q = (s: string) => m.querySelectorAll(s);
       tlRef.current = gsap
         .timeline()
-        .to(q("[data-big]"), { yPercent: -115, duration: 0.5, ease: "power3.in", stagger: 0.04 }, 0)
-        .to(q("[data-photo], [data-col], [data-li]"), { opacity: 0, duration: 0.4 }, 0)
-        .to(q("[data-zc]"), { yPercent: -115, duration: 0.45, ease: "power3.in", stagger: 0.03 }, 0);
+        .to(
+          q("[data-big]"),
+          { yPercent: -115, duration: 0.5, ease: "power3.in", stagger: 0.04 },
+          0,
+        )
+        .to(
+          q("[data-photo], [data-col], [data-li]"),
+          { opacity: 0, duration: 0.4 },
+          0,
+        )
+        .to(
+          q("[data-zc]"),
+          { yPercent: -115, duration: 0.45, ease: "power3.in", stagger: 0.03 },
+          0,
+        );
       resetRef.current = gsap.delayedCall(1.1, () => hideMenuText(m));
     }
   }, [isOpen]);
@@ -185,19 +254,33 @@ export default function Navbar() {
               onClick={() => setIsSearchOpen(true)}
               className={`text-black transition-opacity duration-300 ${isOpen ? "opacity-0 pointer-events-none" : "opacity-100"}`}
             >
-              <span className="text-[10px] uppercase tracking-widest border-b border-black">Search</span>
+              <span className="text-[10px] uppercase tracking-widest border-b border-black">
+                Search
+              </span>
             </button>
 
-            <div className="group cursor-pointer space-y-2" onClick={() => setIsOpen(!isOpen)}>
-              <div className={`h-px bg-black transition-all duration-500 ${isOpen ? "w-8 rotate-45 translate-y-1.25" : "w-8"}`} />
-              <div className={`h-px bg-black transition-all duration-500 ${isOpen ? "w-8 -rotate-45 -translate-y-1.25" : "w-5 ml-auto group-hover:w-8"}`} />
+            <div
+              className="group cursor-pointer space-y-2"
+              onClick={() => setIsOpen(!isOpen)}
+            >
+              <div
+                className={`h-px bg-black transition-all duration-500 ${isOpen ? "w-8 rotate-45 translate-y-1.25" : "w-8"}`}
+              />
+              <div
+                className={`h-px bg-black transition-all duration-500 ${isOpen ? "w-8 -rotate-45 -translate-y-1.25" : "w-5 ml-auto group-hover:w-8"}`}
+              />
             </div>
           </div>
 
-          <div className={`flex flex-col items-end gap-3 text-black text-[10px] uppercase tracking-widest transition-all duration-700 ${isOpen ? "opacity-100 translate-y-0" : "opacity-0 pointer-events-none -translate-y-2"}`}>
+          <div
+            className={`flex flex-col items-end gap-3 text-black text-[10px] uppercase tracking-widest transition-all duration-700 ${isOpen ? "opacity-100 translate-y-0" : "opacity-0 pointer-events-none -translate-y-2"}`}
+          >
             <button
-              onClick={() => setIsCartOpen(true)}
-              className="flex items-center gap-1 hover:opacity-70 transition"
+              onClick={() => {
+                setIsOpen(false);
+                setIsCartOpen(true);
+              }}
+              className="flex items-center gap-1 hover:opacity-70 transition cursor-pointer"
             >
               <PiShoppingBagLight className="text-xl" />
               <span>({cartCount})</span>
@@ -246,12 +329,21 @@ export default function Navbar() {
                   className="absolute text-[12vw] font-[didot] text-black tracking-[0.1rem] z-10 select-none"
                 >
                   {"ZYRA".split("").map((c, i) => (
-                    <span key={i} aria-hidden="true" className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em]">
-                      <span data-zc className="inline-block">{c}</span>
+                    <span
+                      key={i}
+                      aria-hidden="true"
+                      className="inline-block overflow-hidden align-bottom pb-[0.1em] -mb-[0.1em]"
+                    >
+                      <span data-zc className="inline-block">
+                        {c}
+                      </span>
                     </span>
                   ))}
                 </h1>
-                <div data-photo className="relative w-55 h-70 z-0 overflow-hidden shadow-2xl">
+                <div
+                  data-photo
+                  className="relative w-55 h-70 z-0 overflow-hidden shadow-2xl"
+                >
                   {images.map((src, i) => (
                     <div
                       key={src}
@@ -278,35 +370,53 @@ export default function Navbar() {
 
             <div className="md:col-span-4 flex space-x-15 mt-12 md:mt-0 text-left md:pl-10">
               <div data-col>
-                <p className="text-[9px] uppercase tracking-[0.2em] text-black/40 mb-5">|01| New In</p>
+                <p className="text-[9px] uppercase tracking-[0.2em] text-black/40 mb-5">
+                  |01| New In
+                </p>
                 <ul className="space-y-3 text-[11px] uppercase tracking-widest font-medium text-black">
-                  <li data-li className="hover:line-through cursor-pointer">The New</li>
-                  <li data-li className="hover:line-through cursor-pointer">The Item</li>
-                  <li data-li className="hover:line-through cursor-pointer">Into the Process</li>
+                  <li data-li className="hover:line-through cursor-pointer">
+                    The New
+                  </li>
+                  <li data-li className="hover:line-through cursor-pointer">
+                    The Item
+                  </li>
+                  <li data-li className="hover:line-through cursor-pointer">
+                    Into the Process
+                  </li>
                 </ul>
               </div>
               <div data-col>
-                <p className="text-[9px] uppercase tracking-[0.2em] text-black/40 mb-5">|02| Collection</p>
+                <p className="text-[9px] uppercase tracking-[0.2em] text-black/40 mb-5">
+                  |02| Collection
+                </p>
                 <ul className="space-y-3 text-[11px] uppercase tracking-widest font-medium text-black">
-                  <li data-li className="hover:line-through cursor-pointer">Dresses</li>
-                  <li data-li className="hover:line-through cursor-pointer">T-Shirts</li>
-                  <li data-li className="hover:line-through cursor-pointer">Jeans</li>
+                  <li data-li className="hover:line-through cursor-pointer">
+                    Dresses
+                  </li>
+                  <li data-li className="hover:line-through cursor-pointer">
+                    T-Shirts
+                  </li>
+                  <li data-li className="hover:line-through cursor-pointer">
+                    Jeans
+                  </li>
                 </ul>
               </div>
             </div>
 
             <div className="md:col-span-3 space-y-4 text-left">
-              {["Woman", "Man", "Kids", "Perfumes", "Travel Mode"].map((item) => (
-                <div key={item} className="overflow-hidden">
-                  <a
-                    href="#"
-                    data-big
-                    className="block text-4xl md:text-5xl text-black font-medium uppercase tracking-tighter"
-                  >
-                    <SplitText>{item}</SplitText>
-                  </a>
-                </div>
-              ))}
+              {["Woman", "Man", "Kids", "Perfumes", "Travel Mode"].map(
+                (item) => (
+                  <div key={item} className="overflow-hidden">
+                    <a
+                      href="#"
+                      data-big
+                      className="block text-4xl md:text-5xl text-black font-medium uppercase tracking-tighter"
+                    >
+                      <SplitText>{item}</SplitText>
+                    </a>
+                  </div>
+                ),
+              )}
             </div>
           </div>
         </div>
