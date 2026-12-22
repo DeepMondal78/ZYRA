@@ -1,6 +1,5 @@
 "use client";
-import React, { createContext, useContext, useState, ReactNode } from "react";
-
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
 export interface CartItem {
   id?: string | number;
@@ -8,7 +7,7 @@ export interface CartItem {
   name?: string;
   price: string | number;
   img?: string;
-  [key: string]: unknown; 
+  [key: string]: unknown;
 }
 
 interface CartContextType {
@@ -25,6 +24,10 @@ interface CartContextType {
   closeCheckout: () => void;
   selectedProduct: CartItem | null;
   setSelectedProduct: React.Dispatch<React.SetStateAction<CartItem | null>>;
+  isAuthenticated: boolean;
+  setIsAuthenticated: React.Dispatch<React.SetStateAction<boolean>>;
+  isLoginOpen: boolean;
+  setIsLoginOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -38,10 +41,30 @@ export function CartProvider({ children }: CartProviderProps) {
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [selectedProduct, setSelectedProduct] = useState<CartItem | null>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isLoginOpen, setIsLoginOpen] = useState<boolean>(false);
 
-  const addToCart = (product: CartItem) => setCart((prev) => [...prev, product]);
+  useEffect(() => {
+  const token = localStorage.getItem("zyra_token");
+  setIsAuthenticated(!!token);
+}, []);
+
+const requireAuth = () => {
+  const token = localStorage.getItem("zyra_token");
+  if (!isAuthenticated && !token) {
+    setIsLoginOpen(true);
+    return false;
+  }
+  return true;
+};
+
+  const addToCart = (product: CartItem) => {
+    if (!requireAuth()) return;
+    setCart((prev) => [...prev, product]);
+  };
 
   const removeFromCart = (index: number) => {
+    if (!requireAuth()) return;
     setCart((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -50,9 +73,10 @@ export function CartProvider({ children }: CartProviderProps) {
   const cartCount = cart.length;
 
   const totalPrice = cart.reduce((total, item) => {
-    const price = typeof item.price === "string"
-      ? Number(item.price.replace(/[^0-9.-]+/g, ""))
-      : Number(item.price);
+    const price =
+      typeof item.price === "string"
+        ? Number(item.price.replace(/[^0-9.-]+/g, ""))
+        : Number(item.price);
     return total + price;
   }, 0);
 
@@ -65,19 +89,24 @@ export function CartProvider({ children }: CartProviderProps) {
         clearCart,
         totalPrice,
         cartCount,
-        isCartOpen,      
-        setIsCartOpen,   
+        isCartOpen,
+        setIsCartOpen,
         isCheckoutOpen,
         selectedProduct,
         setSelectedProduct,
-        openCheckout: (product: CartItem | null = null) => { 
+        isAuthenticated,
+        setIsAuthenticated,
+        isLoginOpen,
+        setIsLoginOpen,
+        openCheckout: (product: CartItem | null = null) => {
+          if (!requireAuth()) return;
           setSelectedProduct(product);
           setIsCheckoutOpen(true);
         },
         closeCheckout: () => {
           setIsCheckoutOpen(false);
-          setTimeout(() => setSelectedProduct(null), 300); 
-        }
+          setTimeout(() => setSelectedProduct(null), 300);
+        },
       }}
     >
       {children}

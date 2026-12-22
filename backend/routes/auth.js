@@ -1,12 +1,11 @@
 const express = require('express');
 const router = express.Router();
-// Importing login controller functions
 const { registerUser, loginUser } = require('../controllers/authController');
 
-// Route define kora hocche
-router.post('/register', registerUser);
+const asyncHandler = (fn) => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
 
-// New login route added
-router.post('/login', loginUser); 
+router.post('/register', asyncHandler(registerUser));
+router.post('/login', asyncHandler(loginUser));
 
 module.exports = router;

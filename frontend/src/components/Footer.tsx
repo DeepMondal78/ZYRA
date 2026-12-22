@@ -262,7 +262,7 @@ const Footer = () => {
                 </span>
               ))}
             </h2>
-          </div>
+h2        </div>
 
           <div data-f-ctawrap className="will-change-transform">
             <button

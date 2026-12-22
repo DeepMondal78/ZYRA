@@ -2,15 +2,15 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
+import { useCart } from '../context/CartContext';
 
 const Login: React.FC = () => {
     const [mode, setMode] = useState<'login' | 'forgot' | 'register'>('login');
-    // New state variables for form inputs and UI states
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-    
+
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -19,6 +19,7 @@ const Login: React.FC = () => {
 
     const [resetSuccess, setResetSuccess] = useState(false);
     const router = useRouter();
+    const { setIsAuthenticated, setIsLoginOpen } = useCart();
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -26,11 +27,10 @@ const Login: React.FC = () => {
         setErrorMessage(null);
 
         const baseUrl = process.env.NEXT_PUBLIC_API_URL || "https://zyra-xlpl.onrender.com";
-        // const baseUrl = "http://localhost:5000";
 
         if (mode === 'forgot') {
             try {
-                const response = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+                await fetch(`${baseUrl}/api/auth/forgot-password`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ email }),
@@ -41,9 +41,7 @@ const Login: React.FC = () => {
             } finally {
                 setLoading(false);
             }
-        } 
-        
-        else if (mode === 'register') {
+        } else if (mode === 'register') {
             if (password !== confirmPassword) {
                 setErrorMessage("Passwords do not match!");
                 setLoading(false);
@@ -51,12 +49,10 @@ const Login: React.FC = () => {
             }
 
             try {
-                console.log("Registering user:", { name, email, password });
-                // Request to create a new user and initialize their node
                 const response = await fetch(`${baseUrl}/api/auth/register`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, email, password }), 
+                    body: JSON.stringify({ name, email, password }),
                 });
 
                 const data = await response.json();
@@ -66,7 +62,6 @@ const Login: React.FC = () => {
                 }
 
                 alert("Account created successfully! Please log in.");
-                // Reset form and switch to login mode after successful registration
                 setName('');
                 setMode('login');
             } catch (err: any) {
@@ -74,12 +69,8 @@ const Login: React.FC = () => {
             } finally {
                 setLoading(false);
             }
-        } 
-        
-        else {
+        } else {
             try {
-                console.log("Logging in user:", { email, password });
-                
                 const response = await fetch(`${baseUrl}/api/auth/login`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -95,30 +86,28 @@ const Login: React.FC = () => {
                 }
 
                 const data = await response.json();
-                console.log("🔥 Backend Response Data:", data); // Backend Response Data
 
                 if (!response.ok) {
                     throw new Error(data.message || "Invalid credential synchronization.");
                 }
 
-                // Token came in different possible fields, so we check all common ones. Same for user data.
-                const token = data.token || data.accessToken; 
+                const token = data.token || data.accessToken;
                 const user = data.user || data.userData;
 
                 if (token) {
                     localStorage.setItem("zyra_token", token);
+                    setIsAuthenticated(true);
                 } else {
-                    console.warn("⚠️ Warning: No token received from backend!");
+                    throw new Error("No authentication token received from server.");
                 }
 
                 if (user) {
                     localStorage.setItem("zyra_user", JSON.stringify(user));
                 }
 
-                alert("Login Successful! Redirecting...");
-
-                window.location.href = "/"; 
-                
+                setIsLoginOpen(false);
+                alert("Login Successful!");
+                router.refresh();
             } catch (err: any) {
                 setErrorMessage(err.message || "Authentication layer response error.");
             } finally {
@@ -129,7 +118,6 @@ const Login: React.FC = () => {
 
     return (
         <div className="w-full min-h-screen bg-[#F9F9F9] flex flex-col md:flex-row font-sans text-[#111111]">
-
             {/* Left Branding Panel */}
             <div className="hidden md:flex md:w-1/2 bg-[#111111] text-white flex-col justify-between p-12 relative overflow-hidden">
                 <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] bg-size:[16px_16px]"></div>
@@ -207,10 +195,8 @@ const Login: React.FC = () => {
                                 </div>
                             ) : (
                                 <form onSubmit={handleSubmit} className="space-y-8">
-
-                                    {/* Full Name Input */}
                                     {mode === 'register' && (
-                                        <motion.div 
+                                        <motion.div
                                             initial={{ opacity: 0, y: -10 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             className="relative group"
@@ -229,7 +215,6 @@ const Login: React.FC = () => {
                                         </motion.div>
                                     )}
 
-                                    {/* Input Email */}
                                     <div className="relative group">
                                         <input
                                             type="email"
@@ -244,7 +229,6 @@ const Login: React.FC = () => {
                                         </label>
                                     </div>
 
-                                    {/* Input Password */}
                                     {mode !== 'forgot' && (
                                         <div className="relative group">
                                             <input
@@ -281,7 +265,6 @@ const Login: React.FC = () => {
                                         </div>
                                     )}
 
-                                    {/* Input Confirm Password */}
                                     {mode === 'register' && (
                                         <motion.div
                                             initial={{ opacity: 0, y: 15 }}
@@ -311,7 +294,6 @@ const Login: React.FC = () => {
                                         </motion.div>
                                     )}
 
-                                    {/* Action Button */}
                                     <motion.button
                                         whileHover={!loading ? { backgroundColor: '#222222' } : {}}
                                         whileTap={!loading ? { scale: 0.99 } : {}}
@@ -332,7 +314,6 @@ const Login: React.FC = () => {
                         </motion.div>
                     </AnimatePresence>
 
-                    {/* Footer Footprint Toggler */}
                     <div className="mt-16 pt-8 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
                         <div>
                             <h4 className="text-xs tracking-widest text-gray-400 uppercase">
@@ -354,7 +335,6 @@ const Login: React.FC = () => {
                             {mode === 'login' ? "REGISTER" : "LOG IN"}
                         </button>
                     </div>
-
                 </div>
             </div>
         </div>

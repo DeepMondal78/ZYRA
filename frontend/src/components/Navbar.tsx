@@ -5,11 +5,8 @@ import Search from "../components/Search";
 import { PiShoppingBagLight } from "react-icons/pi";
 import Image from "next/image";
 import { useCart } from "../context/CartContext";
-import CartDrawer from "../components/CartDrawer";
-import Login from "../components/Login";
 import Help from "../components/Help";
 
-// SplitText
 interface SplitTextProps {
   children: string;
 }
@@ -44,14 +41,6 @@ const SplitText = ({ children }: SplitTextProps) => {
   );
 };
 
-interface CartContextType {
-  cart: unknown[];
-  cartCount: number;
-  removeFromCart: (id: unknown) => void;
-  totalPrice: number;
-}
-
-/* মেনু বন্ধ থাকলে লেখা আর ছবির কার্ড যে অবস্থায় লুকিয়ে থাকে */
 const hideMenuText = (m: HTMLElement) => {
   gsap.set(m.querySelectorAll("[data-zc]"), { yPercent: 115 });
   gsap.set(m.querySelectorAll("[data-photo]"), { opacity: 0, y: 60, scale: 0.92 });
@@ -67,9 +56,7 @@ const hideMenuText = (m: HTMLElement) => {
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
-  const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [currentImg, setCurrentImg] = useState<number>(0);
-  const [showLogin, setShowLogin] = useState<boolean>(false);
   const [showHelp, setShowHelp] = useState<boolean>(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
@@ -78,11 +65,25 @@ export default function Navbar() {
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const resetRef = useRef<gsap.core.Tween | null>(null);
 
-  const { cartCount } = useCart() as CartContextType;
+  const {
+    cartCount,
+    setIsCartOpen,
+    isAuthenticated,
+    setIsAuthenticated,
+    setIsLoginOpen,
+    clearCart,
+  } = useCart();
 
   const images: string[] = ["/zara19.webp", "/zara12.webp", "/zara14.webp", "/zara15.webp", "/zara16.webp"];
 
-  /* শুরুর অবস্থা: প্রথম ছবি দেখা যায়, বাকিগুলো নিচে লুকানো, লেখা লুকানো */
+  const handleLogout = () => {
+    localStorage.removeItem("zyra_token");
+    localStorage.removeItem("zyra_user");
+    setIsAuthenticated(false);
+    clearCart();
+    setIsOpen(false);
+  };
+
   useLayoutEffect(() => {
     imgRefs.current.forEach((el, i) => {
       if (!el) return;
@@ -104,7 +105,6 @@ export default function Navbar() {
     return () => clearInterval(interval);
   }, [isOpen, images.length]);
 
-  /* ---------- ছবি বদলের animation ---------- */
   useEffect(() => {
     const from = shownImg.current;
     if (from === currentImg) return;
@@ -129,11 +129,8 @@ export default function Navbar() {
           gsap.set(next, { zIndex: 2 });
         },
       })
-      /* নতুন ছবি নিচ থেকে পর্দার মতো উঠে আসে */
       .to(next, { clipPath: "inset(0% 0% 0% 0%)", duration: 1, ease: "power4.inOut" }, 0)
-      /* ভেতরে ধীরে zoom-out হয়ে বসে */
       .to(nextIn, { scale: 1, yPercent: 0, duration: 1.4, ease: "power3.out" }, 0)
-      /* পুরনো ছবি উপরে সরতে সরতে ঢাকা পড়ে */
       .to(prevIn, { yPercent: -18, scale: 1.1, duration: 1, ease: "power4.inOut" }, 0);
   }, [currentImg]);
 
@@ -141,7 +138,7 @@ export default function Navbar() {
     const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
     const m = menuRef.current;
 
-    if (isOpen || showLogin) {
+    if (isOpen) {
       document.body.style.overflow = "hidden";
     }
 
@@ -152,7 +149,6 @@ export default function Navbar() {
       resetRef.current?.kill();
       if (!m) return;
 
-      /* পর্দা সরে এলে লেখাগুলো একটার পর একটা ফোটে */
       const q = (s: string) => m.querySelectorAll(s);
       tlRef.current = gsap
         .timeline({ delay: 0.5 })
@@ -161,12 +157,11 @@ export default function Navbar() {
         .to(q("[data-big]"), { yPercent: 0, skewY: 0, duration: 1.1, ease: "power4.out", stagger: 0.09 }, 0.2)
         .to(q("[data-col]"), { opacity: 1, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.1 }, 0.3)
         .to(q("[data-li]"), { opacity: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.06 }, 0.4);
-    } else if (!showLogin) {
+    } else {
       document.body.style.overflow = "auto";
       document.body.style.paddingRight = "0px";
       if (!m) return;
 
-      /* বন্ধ হওয়ার সময় লেখা উপরে মিলিয়ে যায়, পর্দা সরে গেলে শুরুর অবস্থায় ফেরে */
       const q = (s: string) => m.querySelectorAll(s);
       tlRef.current = gsap
         .timeline()
@@ -175,34 +170,31 @@ export default function Navbar() {
         .to(q("[data-zc]"), { yPercent: -115, duration: 0.45, ease: "power3.in", stagger: 0.03 }, 0);
       resetRef.current = gsap.delayedCall(1.1, () => hideMenuText(m));
     }
-  }, [isOpen, showLogin]);
+  }, [isOpen]);
 
   return (
     <header className="fixed top-0 w-full z-10000 p-8">
       <nav className="flex justify-between items-start">
-
         <div className="text-3xl font-[didot] text-black tracking-tighter select-none z-110">
           ZYRA
         </div>
 
         <div className="flex flex-col items-end gap-4 z-110">
-
           <div className="flex items-center gap-8">
             <button
               onClick={() => setIsSearchOpen(true)}
-              className={`text-black transition-opacity duration-300 ${isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+              className={`text-black transition-opacity duration-300 ${isOpen ? "opacity-0 pointer-events-none" : "opacity-100"}`}
             >
               <span className="text-[10px] uppercase tracking-widest border-b border-black">Search</span>
             </button>
 
             <div className="group cursor-pointer space-y-2" onClick={() => setIsOpen(!isOpen)}>
-              <div className={`h-px bg-black transition-all duration-500 ${isOpen ? 'w-8 rotate-45 translate-y-1.25' : 'w-8'}`} />
-              <div className={`h-px bg-black transition-all duration-500 ${isOpen ? 'w-8 -rotate-45 -translate-y-1.25' : 'w-5 ml-auto group-hover:w-8'}`} />
+              <div className={`h-px bg-black transition-all duration-500 ${isOpen ? "w-8 rotate-45 translate-y-1.25" : "w-8"}`} />
+              <div className={`h-px bg-black transition-all duration-500 ${isOpen ? "w-8 -rotate-45 -translate-y-1.25" : "w-5 ml-auto group-hover:w-8"}`} />
             </div>
           </div>
 
-          <div className={`flex flex-col items-end gap-3 text-black text-[10px] uppercase tracking-widest transition-all duration-700 ${isOpen ? 'opacity-100 translate-y-0' : 'opacity-0 pointer-events-none -translate-y-2'}`}>
-
+          <div className={`flex flex-col items-end gap-3 text-black text-[10px] uppercase tracking-widest transition-all duration-700 ${isOpen ? "opacity-100 translate-y-0" : "opacity-0 pointer-events-none -translate-y-2"}`}>
             <button
               onClick={() => setIsCartOpen(true)}
               className="flex items-center gap-1 hover:opacity-70 transition"
@@ -211,35 +203,42 @@ export default function Navbar() {
               <span>({cartCount})</span>
             </button>
 
-            <button
-              onClick={() => {
-                setShowLogin(true);
-                setIsOpen(false);
-              }}
-              className="hover:opacity-70 transition border-b border-black w-fit"
-            >
-              Login
-            </button>
+            {isAuthenticated ? (
+              <button
+                onClick={handleLogout}
+                className="hover:opacity-70 transition border-b border-black w-fit cursor-pointer"
+              >
+                Logout
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  setIsLoginOpen(true);
+                  setIsOpen(false);
+                }}
+                className="hover:opacity-70 transition border-b border-black w-fit cursor-pointer"
+              >
+                Login
+              </button>
+            )}
 
             <button
               onClick={() => {
                 setShowHelp(true);
                 setIsOpen(false);
               }}
-              className="hover:opacity-70 transition border-b border-black w-fit"
+              className="hover:opacity-70 transition border-b border-black w-fit cursor-pointer"
             >
               Help
             </button>
           </div>
-
         </div>
 
         <div
           ref={menuRef}
-          className={`fixed inset-0 bg-white z-100 transition-transform duration-1000 ease-[cubic-bezier(0.83,0,0.17,1)] ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+          className={`fixed inset-0 bg-white z-100 transition-transform duration-1000 ease-[cubic-bezier(0.83,0,0.17,1)] ${isOpen ? "translate-x-0" : "translate-x-full"}`}
         >
           <div className="grid grid-cols-1 md:grid-cols-12 h-full pt-40 px-8 md:px-20 overflow-y-auto pb-20">
-
             <div className="md:col-span-5 md:flex items-center justify-center relative">
               <div className="relative w-full h-125 flex gap-3.5 items-center justify-center">
                 <h1
@@ -297,7 +296,7 @@ export default function Navbar() {
             </div>
 
             <div className="md:col-span-3 space-y-4 text-left">
-              {['Woman', 'Man', 'Kids', 'Perfumes', 'Travel Mode'].map((item) => (
+              {["Woman", "Man", "Kids", "Perfumes", "Travel Mode"].map((item) => (
                 <div key={item} className="overflow-hidden">
                   <a
                     href="#"
@@ -311,22 +310,6 @@ export default function Navbar() {
             </div>
           </div>
         </div>
-
-        {showLogin && (
-          <div className="fixed inset-0 z-20000 bg-white">
-            <button
-              onClick={() => {
-                setShowLogin(false);
-                document.body.style.overflow = "auto";
-                document.body.style.paddingRight = "0px";
-              }}
-              className="absolute top-8 right-8 z-21000 text-xs tracking-widest uppercase border-b border-black text-black hover:opacity-50"
-            >
-              CLOSE ✕
-            </button>
-            <Login />
-          </div>
-        )}
 
         {showHelp && (
           <div className="fixed inset-0 z-20000 bg-white">
@@ -345,10 +328,6 @@ export default function Navbar() {
         )}
 
         <Search isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
-        <CartDrawer
-          isOpen={isCartOpen}
-          onClose={() => setIsCartOpen(false)}
-        />
       </nav>
     </header>
   );
