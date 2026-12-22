@@ -280,7 +280,7 @@ const BrandStory = () => {
   return (
     <section
       ref={rootRef}
-      className="relative w-full overflow-x-clip bg-[#FBF3E4] px-5 py-16 text-black sm:px-10 md:py-24 lg:px-[6%]"
+      className="relative w-full overflow-x-clip bg-[#ffefef] px-5 py-16 text-black sm:px-10 md:py-24 lg:px-[6%]"
     >
       <div data-head className="relative mb-12 sm:mb-16 lg:mb-20">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">

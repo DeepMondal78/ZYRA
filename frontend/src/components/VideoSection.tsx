@@ -284,7 +284,7 @@ const DressLookbookSection = () => {
     <section
       ref={rootRef}
       id="collection"
-      className="relative w-full overflow-x-clip bg-[#FBF3E4] px-5 py-20 text-black sm:px-10 md:py-28 lg:px-[6%]"
+      className="relative w-full overflow-x-clip bg-[#ffefef] px-5 py-20 text-black sm:px-10 md:py-28 lg:px-[6%]"
     >
       <div
         data-head

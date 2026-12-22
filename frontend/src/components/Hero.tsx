@@ -175,7 +175,7 @@ export default function Hero({ isLoading }: HeroProps) {
   }, [isLoading]);
 
   return (
-    <section ref={containerRef} className="hero-content relative w-full bg-[#FBF3E4]">
+    <section ref={containerRef} className="hero-content relative w-full bg-[#ffefef]">
 
             <div
         ref={textWrapperRef}

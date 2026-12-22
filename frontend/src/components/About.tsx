@@ -133,7 +133,7 @@ export default function About(): JSX.Element {
   return (
     <section
       ref={sectionRef}
-      className="relative w-full bg-[#FBF3E4] py-24 md:py-40 px-6 md:px-20 overflow-hidden"
+      className="relative w-full bg-[#ffefef] py-24 md:py-40 px-6 md:px-20 overflow-hidden"
     >
       <div className="max-w-350 mx-auto grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-16 items-center">
         {/* Left Editorial Column */}

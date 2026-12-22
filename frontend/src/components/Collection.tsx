@@ -164,7 +164,7 @@ export default function Collection() {
   return (
     <section
       ref={containerRef}
-      className="relative w-full bg-[#FBF3E4] pt-24 md:pt-32 pb-56 px-4 md:px-10"
+      className="relative w-full bg-[#ffefef] pt-24 md:pt-32 pb-56 px-4 md:px-10"
     >
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-baseline mb-16 border-b border-black/10 pb-6">
@@ -205,7 +205,7 @@ export default function Collection() {
           <p className="font-[didot] text-xl tracking-widest uppercase text-black">
             Could not load products
           </p>
-          <p className="max-w-xl break-words font-mono text-[11px] text-red-700">
+          <p className="max-w-xl wrap-break-word font-mono text-[11px] text-red-700">
             {error}
           </p>
           <p className="font-mono text-[10px] text-black/50">

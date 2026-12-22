@@ -17,7 +17,7 @@ import CartDrawer from "../components/CartDrawer";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Featured from "../components/Featured";
 import Lookbook from "../components/Lookbook";
-import Brand from "../components/Brand";
+// import Brand from "../components/Brand";
 import Footer from "../components/Footer";
 
 export default function Page() {
@@ -69,7 +69,7 @@ export default function Page() {
           <Collection />
           {/* <Paralax /> */}
           <Lookbook />
-          <Brand />
+          {/* <Brand /> */}
           <Footer />
         </div>
       </div>
