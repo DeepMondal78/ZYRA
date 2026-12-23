@@ -165,19 +165,29 @@ export default function CheckoutPage() {
   const { isCheckoutOpen, selectedProduct, closeCheckout, setIsCartOpen } = useCart() as any;
   const [clientSecret, setClientSecret] = useState<string | null>(null);
 
-  useEffect(() => {
+ useEffect(() => {
     const fetchSecret = async () => {
       if (!isCheckoutOpen || !selectedProduct) return;
       try {
         const priceAmount = Number(selectedProduct.price);
-        
-        // 🌟 ১. লোকালহোস্ট পরিবর্তন করে ডাইনামিক লাইভ লিঙ্ক বসানো হলো
+        const token = localStorage.getItem("zyra_token");
+
         const baseUrl = process.env.NEXT_PUBLIC_API_URL || "https://zyra-xlpl.onrender.com";
         const response = await fetch(`${baseUrl}/api/payment/create-payment-intent`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify({ amount: priceAmount }),
         });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          console.error("Payment intent failed:", response.status, errData);
+          return;
+        }
+
         const data = await response.json();
         setClientSecret(data.clientSecret);
       } catch (error) {

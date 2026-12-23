@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { useCart } from '../context/CartContext';
+import AuthToast from './AuthToast';
 
 const Login: React.FC = () => {
     const [mode, setMode] = useState<'login' | 'forgot' | 'register'>('login');
@@ -18,6 +19,12 @@ const Login: React.FC = () => {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const [resetSuccess, setResetSuccess] = useState(false);
+    const [toast, setToast] = useState({
+        isOpen: false,
+        title: '',
+        subtitle: '',
+    });
+
     const router = useRouter();
     const { setIsAuthenticated, setIsLoginOpen } = useCart();
 
@@ -61,8 +68,14 @@ const Login: React.FC = () => {
                     throw new Error(data.message || "Registration node initialization failed.");
                 }
 
-                alert("Account created successfully! Please log in.");
+                setToast({
+                    isOpen: true,
+                    title: 'Account Created',
+                    subtitle: 'Registration Successful',
+                });
                 setName('');
+                setPassword('');
+                setConfirmPassword('');
                 setMode('login');
             } catch (err: any) {
                 setErrorMessage(err.message || "Registration failed.");
@@ -105,9 +118,16 @@ const Login: React.FC = () => {
                     localStorage.setItem("zyra_user", JSON.stringify(user));
                 }
 
-                setIsLoginOpen(false);
-                alert("Login Successful!");
+                setToast({
+                    isOpen: true,
+                    title: 'Welcome Back',
+                    subtitle: 'Login Successful',
+                });
                 router.refresh();
+
+                setTimeout(() => {
+                    setIsLoginOpen(false);
+                }, 1800);
             } catch (err: any) {
                 setErrorMessage(err.message || "Authentication layer response error.");
             } finally {
@@ -337,6 +357,13 @@ const Login: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            <AuthToast
+                isOpen={toast.isOpen}
+                title={toast.title}
+                subtitle={toast.subtitle}
+                onClose={() => setToast((prev) => ({ ...prev, isOpen: false }))}
+            />
         </div>
     );
 };

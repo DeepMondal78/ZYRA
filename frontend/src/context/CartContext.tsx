@@ -32,12 +32,29 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+const getCartStorageKey = () => {
+  if (typeof window === "undefined") return "zyra_cart_guest";
+  const token = localStorage.getItem("zyra_token");
+  if (!token) return "zyra_cart_guest";
+
+  try {
+    const rawUser = localStorage.getItem("zyra_user");
+    const user = rawUser ? JSON.parse(rawUser) : null;
+    const userKey = user?._id || user?.id || user?.email;
+    return userKey ? `zyra_cart_${userKey}` : "zyra_cart_auth";
+  } catch {
+    return "zyra_cart_auth";
+  }
+};
+
 interface CartProviderProps {
   children: ReactNode;
 }
 
 export function CartProvider({ children }: CartProviderProps) {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartKey, setCartKey] = useState<string>("zyra_cart_guest");
+  const [hasHydrated, setHasHydrated] = useState<boolean>(false);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [selectedProduct, setSelectedProduct] = useState<CartItem | null>(null);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
@@ -45,18 +62,45 @@ export function CartProvider({ children }: CartProviderProps) {
   const [isLoginOpen, setIsLoginOpen] = useState<boolean>(false);
 
   useEffect(() => {
-  const token = localStorage.getItem("zyra_token");
-  setIsAuthenticated(!!token);
-}, []);
+    const token = localStorage.getItem("zyra_token");
+    setIsAuthenticated(!!token);
+  }, []);
 
-const requireAuth = () => {
-  const token = localStorage.getItem("zyra_token");
-  if (!isAuthenticated && !token) {
-    setIsLoginOpen(true);
-    return false;
-  }
-  return true;
-};
+  useEffect(() => {
+    const syncCartForUser = () => {
+      const key = getCartStorageKey();
+      setCartKey(key);
+      try {
+        const saved = localStorage.getItem(key);
+        setCart(saved ? JSON.parse(saved) : []);
+      } catch {
+        setCart([]);
+      }
+      setHasHydrated(true);
+    };
+
+    syncCartForUser();
+    window.addEventListener("storage", syncCartForUser);
+    return () => window.removeEventListener("storage", syncCartForUser);
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!hasHydrated) return;
+    try {
+      localStorage.setItem(cartKey, JSON.stringify(cart));
+    } catch (err) {
+      console.error("Failed to save cart:", err);
+    }
+  }, [cart, cartKey, hasHydrated]);
+
+  const requireAuth = () => {
+    const token = localStorage.getItem("zyra_token");
+    if (!isAuthenticated && !token) {
+      setIsLoginOpen(true);
+      return false;
+    }
+    return true;
+  };
 
   const addToCart = (product: CartItem) => {
     if (!requireAuth()) return;
@@ -68,7 +112,14 @@ const requireAuth = () => {
     setCart((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const clearCart = () => setCart([]);
+  const clearCart = () => {
+    setCart([]);
+    try {
+      localStorage.removeItem(cartKey);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const cartCount = cart.length;
 
